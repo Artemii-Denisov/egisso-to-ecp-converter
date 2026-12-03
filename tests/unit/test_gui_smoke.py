@@ -59,6 +59,34 @@ def test_app_icon_and_main_window_icon() -> None:
         assert hasattr(window, "txt_oktmo")
         assert hasattr(window, "cb_override_oktmo")
 
+        # Verify zero vertical overlap across small, 125%-scaled, and full-HD window sizes
+        left_fields = [
+            window.txt_provider,
+            window.txt_inn,
+            window.txt_kpp,
+            window.txt_ogrn,
+            window.txt_oktmo,
+        ]
+        right_fields = [
+            window.txt_tmsz,
+            window.txt_lmsz,
+            window.txt_category,
+            window.txt_funding,
+            window.cb_override_oktmo,
+        ]
+        window.show()
+        for w, h in [(820, 600), (1366, 720), (1536, 790), (1920, 1040)]:
+            window.resize(w, h)
+            app.processEvents()
+            for col_widgets in (left_fields, right_fields):
+                for idx in range(len(col_widgets) - 1):
+                    top_w = col_widgets[idx]
+                    bot_w = col_widgets[idx + 1]
+                    assert bot_w.geometry().top() >= top_w.geometry().bottom(), (
+                        f"Overlap at {w}x{h}: {top_w.objectName() or idx} "
+                        f"({top_w.geometry()}) overlaps {bot_w.objectName() or idx + 1} ({bot_w.geometry()})"
+                    )
+
         # Test adding an empty row
         init_rows = window.table_mapping.rowCount()
         window._add_empty_mapping_row()

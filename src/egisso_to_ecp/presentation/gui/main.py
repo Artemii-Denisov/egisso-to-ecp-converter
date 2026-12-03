@@ -26,6 +26,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -53,7 +55,7 @@ from egisso_to_ecp.presentation.gui.worker import ConversionWorker
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "0.1.5"
+APP_VERSION = "0.1.6"
 
 LICENSE_AND_DISCLAIMER_TEXT = """Лицензия на бесплатное использование (MIT) и отказ от ответственности
 
@@ -409,6 +411,11 @@ QHeaderView::section {
     border-right: 1px solid $border_card;
     border-bottom: 1px solid $border_card;
 }
+
+QScrollArea#ConvertScrollArea, QWidget#ConvertScrollContent {
+    background-color: $bg_canvas;
+    border: none;
+}
 """)
 
 
@@ -482,8 +489,15 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("EGISSO → ГИС ЕЦП (ЛК РСМСЗ)")
         self.setWindowIcon(create_app_icon())
-        self.resize(980, 880)
-        self.setMinimumSize(800, 700)
+        self.setMinimumSize(920, 620)
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            init_w = min(1040, max(920, avail.width() - 80))
+            init_h = min(820, max(620, avail.height() - 60))
+            self.resize(init_w, init_h)
+        else:
+            self.resize(1040, 800)
 
         self.settings = QSettings("egisso-to-ecp", "EGISSO_to_ECP")
         saved_theme = initial_theme or str(self.settings.value("ui/theme", "dark"))
@@ -499,8 +513,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central_widget)
 
         main_layout = QVBoxLayout(central_widget)
-        main_layout.setContentsMargins(18, 16, 18, 16)
-        main_layout.setSpacing(12)
+        main_layout.setContentsMargins(16, 12, 16, 12)
+        main_layout.setSpacing(8)
 
         # 1. Top Header Bar
         header_row = QHBoxLayout()
@@ -561,16 +575,28 @@ class MainWindow(QMainWindow):
     def _create_convert_tab(self) -> QWidget:
         tab = QWidget()
         tab_layout = QVBoxLayout(tab)
-        tab_layout.setContentsMargins(12, 12, 12, 12)
-        tab_layout.setSpacing(12)
+        tab_layout.setContentsMargins(12, 10, 12, 10)
+        tab_layout.setSpacing(10)
+
+        scroll_area = QScrollArea()
+        scroll_area.setObjectName("ConvertScrollArea")
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+
+        scroll_content = QWidget()
+        scroll_content.setObjectName("ConvertScrollContent")
+        content_layout = QVBoxLayout(scroll_content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(8)
 
         # 1. Card 1: Data Paths
         paths_card = QFrame()
         paths_card.setObjectName("SurfaceCard")
+        paths_card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         paths_layout = QGridLayout(paths_card)
-        paths_layout.setContentsMargins(16, 14, 16, 16)
+        paths_layout.setContentsMargins(16, 12, 16, 14)
         paths_layout.setHorizontalSpacing(12)
-        paths_layout.setVerticalSpacing(10)
+        paths_layout.setVerticalSpacing(8)
 
         lbl_paths_title = QLabel("МАРШРУТЫ ДАННЫХ")
         lbl_paths_title.setObjectName("SectionTitle")
@@ -581,12 +607,12 @@ class MainWindow(QMainWindow):
         paths_layout.addWidget(lbl_in, 1, 0)
 
         self.txt_input = QLineEdit()
-        self.txt_input.setFixedHeight(36)
+        self.txt_input.setFixedHeight(34)
         self.txt_input.setPlaceholderText("Выберите каталог с реестрами ЕГИССО (.xlsx)")
         paths_layout.addWidget(self.txt_input, 1, 1)
 
         btn_browse_input = QPushButton("Обзор…")
-        btn_browse_input.setFixedHeight(36)
+        btn_browse_input.setFixedHeight(34)
         btn_browse_input.setMinimumWidth(96)
         btn_browse_input.clicked.connect(self._browse_input)
         paths_layout.addWidget(btn_browse_input, 1, 2)
@@ -596,26 +622,29 @@ class MainWindow(QMainWindow):
         paths_layout.addWidget(lbl_out, 2, 0)
 
         self.txt_output = QLineEdit()
-        self.txt_output.setFixedHeight(36)
+        self.txt_output.setFixedHeight(34)
         self.txt_output.setPlaceholderText("Выберите каталог для готовых пакетов")
         self.txt_output.setText(str(_get_default_output_dir()))
         paths_layout.addWidget(self.txt_output, 2, 1)
 
         btn_browse_output = QPushButton("Обзор…")
-        btn_browse_output.setFixedHeight(36)
+        btn_browse_output.setFixedHeight(34)
         btn_browse_output.setMinimumWidth(96)
         btn_browse_output.clicked.connect(self._browse_output)
         paths_layout.addWidget(btn_browse_output, 2, 2)
 
+        paths_layout.setRowMinimumHeight(1, 34)
+        paths_layout.setRowMinimumHeight(2, 34)
         paths_layout.setColumnStretch(1, 1)
-        tab_layout.addWidget(paths_card)
+        content_layout.addWidget(paths_card)
 
         # 2. Card 2: Conversion Parameters
         options_card = QFrame()
         options_card.setObjectName("SurfaceCard")
+        options_card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         options_outer = QVBoxLayout(options_card)
-        options_outer.setContentsMargins(16, 14, 16, 16)
-        options_outer.setSpacing(12)
+        options_outer.setContentsMargins(16, 12, 16, 14)
+        options_outer.setSpacing(8)
 
         lbl_opts_title = QLabel("ПАРАМЕТРЫ КОНВЕРТАЦИИ")
         lbl_opts_title.setObjectName("SectionTitle")
@@ -623,7 +652,7 @@ class MainWindow(QMainWindow):
 
         checks_grid = QGridLayout()
         checks_grid.setHorizontalSpacing(24)
-        checks_grid.setVerticalSpacing(10)
+        checks_grid.setVerticalSpacing(8)
 
         self.cb_recursive = QCheckBox("Рекурсивный поиск в подпапках")
         self.cb_recursive.setChecked(True)
@@ -633,7 +662,7 @@ class MainWindow(QMainWindow):
         self.cb_split_months = QCheckBox("Разбивать пакеты по месяцам (2023–2026)")
         self.cb_split_months.setChecked(True)
         self.cb_split_months.setToolTip("Объединять все меры за один календарный месяц в помесячный пакет")
-        checks_grid.addWidget(self.cb_split_months, 0, 1)
+        checks_grid.addWidget(self.cb_split_months, 0, 1, 1, 2)
 
         self.cb_format_csv = QCheckBox("Формат CSV (стандарт ГИС ЕЦП)")
         self.cb_format_csv.setChecked(True)
@@ -648,17 +677,21 @@ class MainWindow(QMainWindow):
         self.cb_format_xml = QCheckBox("Формат XML (МСЗСР)")
         self.cb_format_xml.setChecked(False)
         self.cb_format_xml.setToolTip("Сохранять иерархические пакеты XML в отдельную папку /xml/")
-        checks_grid.addWidget(self.cb_format_xml, 2, 0)
+        checks_grid.addWidget(self.cb_format_xml, 1, 2)
 
+        checks_grid.setColumnStretch(0, 1)
+        checks_grid.setColumnStretch(1, 1)
+        checks_grid.setColumnStretch(2, 1)
         options_outer.addLayout(checks_grid)
-        tab_layout.addWidget(options_card)
+        content_layout.addWidget(options_card)
 
         # 3. Card 3: Organization Requisites & ECP Measure Codes
         org_card = QFrame()
         org_card.setObjectName("SurfaceCard")
+        org_card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         org_outer = QVBoxLayout(org_card)
-        org_outer.setContentsMargins(16, 14, 16, 16)
-        org_outer.setSpacing(10)
+        org_outer.setContentsMargins(16, 12, 16, 14)
+        org_outer.setSpacing(8)
 
         lbl_org_title = QLabel("РЕКВИЗИТЫ ОРГАНИЗАЦИИ И МЕРЫ В ГИС ЕЦП")
         lbl_org_title.setObjectName("SectionTitle")
@@ -673,7 +706,7 @@ class MainWindow(QMainWindow):
         lbl_prov.setObjectName("FieldLabel")
         saved_provider = str(self.settings.value("ui/provider_code", "1788"))
         self.txt_provider = QLineEdit(saved_provider)
-        self.txt_provider.setFixedHeight(34)
+        self.txt_provider.setFixedHeight(32)
         self.txt_provider.setPlaceholderText("ID поставщика в ЕЦП (напр. 1788)")
         self.txt_provider.setToolTip("Идентификатор поставщика информации из реестра участников взаимодействия ЕЦП")
         org_grid.addWidget(lbl_prov, 0, 0)
@@ -683,7 +716,7 @@ class MainWindow(QMainWindow):
         lbl_inn.setObjectName("FieldLabel")
         saved_inn = str(self.settings.value("ui/onmsz_inn", ""))
         self.txt_inn = QLineEdit(saved_inn)
-        self.txt_inn.setFixedHeight(34)
+        self.txt_inn.setFixedHeight(32)
         self.txt_inn.setPlaceholderText("10 цифр (напр. 3307010131)")
         self.txt_inn.setToolTip("ИНН органа или учреждения, назначающего меру (ОНМСЗ)")
         org_grid.addWidget(lbl_inn, 1, 0)
@@ -693,7 +726,7 @@ class MainWindow(QMainWindow):
         lbl_kpp.setObjectName("FieldLabel")
         saved_kpp = str(self.settings.value("ui/onmsz_kpp", ""))
         self.txt_kpp = QLineEdit(saved_kpp)
-        self.txt_kpp.setFixedHeight(34)
+        self.txt_kpp.setFixedHeight(32)
         self.txt_kpp.setPlaceholderText("9 цифр (напр. 333401001)")
         self.txt_kpp.setToolTip("КПП органа или учреждения, назначающего меру (ОНМСЗ)")
         org_grid.addWidget(lbl_kpp, 2, 0)
@@ -703,7 +736,7 @@ class MainWindow(QMainWindow):
         lbl_ogrn.setObjectName("FieldLabel")
         saved_ogrn = str(self.settings.value("ui/onmsz_ogrn", ""))
         self.txt_ogrn = QLineEdit(saved_ogrn)
-        self.txt_ogrn.setFixedHeight(34)
+        self.txt_ogrn.setFixedHeight(32)
         self.txt_ogrn.setPlaceholderText("13 цифр (напр. 1023302154226)")
         self.txt_ogrn.setToolTip("ОГРН органа или учреждения, назначающего меру (ОНМСЗ)")
         org_grid.addWidget(lbl_ogrn, 3, 0)
@@ -714,7 +747,7 @@ class MainWindow(QMainWindow):
         lbl_tmsz.setObjectName("FieldLabel")
         saved_tmsz = str(self.settings.value("ui/code_tmsz", "220119"))
         self.txt_tmsz = QLineEdit(saved_tmsz)
-        self.txt_tmsz.setFixedHeight(34)
+        self.txt_tmsz.setFixedHeight(32)
         self.txt_tmsz.setPlaceholderText("Код ТМСЗ (напр. 220119)")
         self.txt_tmsz.setToolTip("Код типовой меры по федеральному классификатору ЕЦП")
         org_grid.addWidget(lbl_tmsz, 0, 2)
@@ -724,7 +757,7 @@ class MainWindow(QMainWindow):
         lbl_lmsz.setObjectName("FieldLabel")
         saved_lmsz = str(self.settings.value("ui/code_lmsz", ""))
         self.txt_lmsz = QLineEdit(saved_lmsz)
-        self.txt_lmsz.setFixedHeight(34)
+        self.txt_lmsz.setFixedHeight(32)
         self.txt_lmsz.setPlaceholderText("Числовой код (напр. 1 или 3200133300153)")
         self.txt_lmsz.setToolTip("Резервный код ЛМСЗ, если мера не найдена в таблице соответствия")
         org_grid.addWidget(lbl_lmsz, 1, 2)
@@ -734,7 +767,7 @@ class MainWindow(QMainWindow):
         lbl_cat.setObjectName("FieldLabel")
         saved_cat = str(self.settings.value("ui/code_category", ""))
         self.txt_category = QLineEdit(saved_cat)
-        self.txt_category.setFixedHeight(34)
+        self.txt_category.setFixedHeight(32)
         self.txt_category.setPlaceholderText("Числовой код (напр. 1 или 3200133300153115004)")
         self.txt_category.setToolTip("Резервный код категории, если запись не найдена в таблице соответствия")
         org_grid.addWidget(lbl_cat, 2, 2)
@@ -744,7 +777,7 @@ class MainWindow(QMainWindow):
         lbl_fund.setObjectName("FieldLabel")
         saved_fund = str(self.settings.value("ui/funding_source", "5"))
         self.txt_funding = QLineEdit(saved_fund)
-        self.txt_funding.setFixedHeight(34)
+        self.txt_funding.setFixedHeight(32)
         self.txt_funding.setPlaceholderText("5 = бюджет субъекта РФ")
         self.txt_funding.setToolTip("Код источника финансирования (5 - бюджет субъекта РФ, 1 - федеральный бюджет)")
         org_grid.addWidget(lbl_fund, 3, 2)
@@ -754,7 +787,7 @@ class MainWindow(QMainWindow):
         lbl_oktmo.setObjectName("FieldLabel")
         saved_oktmo = str(self.settings.value("ui/default_oktmo", ""))
         self.txt_oktmo = QLineEdit(saved_oktmo)
-        self.txt_oktmo.setFixedHeight(34)
+        self.txt_oktmo.setFixedHeight(32)
         self.txt_oktmo.setPlaceholderText("8 или 11 цифр (напр. 45382000)")
         self.txt_oktmo.setToolTip(
             "Код ОКТМО вашего муниципалитета (8 или 11 цифр).\n"
@@ -773,17 +806,20 @@ class MainWindow(QMainWindow):
         )
         org_grid.addWidget(self.cb_override_oktmo, 4, 2, 1, 2)
 
+        for r in range(5):
+            org_grid.setRowMinimumHeight(r, 34)
         org_grid.setColumnStretch(1, 1)
         org_grid.setColumnStretch(3, 1)
         org_outer.addLayout(org_grid)
-        tab_layout.addWidget(org_card)
+        content_layout.addWidget(org_card)
 
         # 4. Card 4: Execution Log Console
         log_card = QFrame()
         log_card.setObjectName("SurfaceCard")
+        log_card.setMinimumHeight(105)
         log_layout = QVBoxLayout(log_card)
-        log_layout.setContentsMargins(16, 14, 16, 16)
-        log_layout.setSpacing(10)
+        log_layout.setContentsMargins(16, 10, 16, 12)
+        log_layout.setSpacing(6)
 
         log_header = QHBoxLayout()
         lbl_log_title = QLabel("ЖУРНАЛ ВЫПОЛНЕНИЯ")
@@ -805,10 +841,13 @@ class MainWindow(QMainWindow):
         self.txt_log = QTextEdit()
         self.txt_log.setObjectName("ConsoleLog")
         self.txt_log.setReadOnly(True)
+        self.txt_log.setMinimumHeight(54)
         self.txt_log.setPlaceholderText("Ожидание запуска конвертации…")
         log_layout.addWidget(self.txt_log, stretch=1)
 
-        tab_layout.addWidget(log_card, stretch=1)
+        content_layout.addWidget(log_card, stretch=1)
+        scroll_area.setWidget(scroll_content)
+        tab_layout.addWidget(scroll_area, stretch=1)
 
         # 5. Bottom Action Bar
         bottom_bar = QHBoxLayout()
