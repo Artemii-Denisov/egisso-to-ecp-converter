@@ -168,7 +168,19 @@ def normalize_date(raw: Any) -> tuple[str | None, str | None]:
     return None, f"Неизвестный формат даты: '{raw_str}'"
 
 
-def normalize_oktmo(raw: Any, default_oktmo: str = "62701000001") -> tuple[str, str | None]:
+def _clean_oktmo_digits(val: Any) -> str:
+    """Extracts digits from OKTMO representation and restores dropped leading zero for 7/10 digits."""
+    if val is None:
+        return ""
+    cleaned = re.sub(r"\D", "", str(val).split(".")[0].strip())
+    if len(cleaned) == 7:
+        return cleaned.zfill(8)
+    if len(cleaned) == 10:
+        return cleaned.zfill(11)
+    return cleaned
+
+
+def normalize_oktmo(raw: Any, default_oktmo: str = "") -> tuple[str, str | None]:
     """
     Cleans OKTMO code, strips decimals/dots (e.g. from float conversion '62701000001.0').
     Valid OKTMO is either 8 or 11 digits.
@@ -176,21 +188,21 @@ def normalize_oktmo(raw: Any, default_oktmo: str = "62701000001") -> tuple[str, 
     Returns:
         tuple[cleaned_oktmo, warning_or_error_message]
     """
-    if raw is None:
-        return default_oktmo, "ОКТМО не указан, использовано значение по умолчанию"
+    fallback = _clean_oktmo_digits(default_oktmo)
 
-    cleaned = re.sub(r"\D", "", str(raw).split(".")[0].strip())
+    if raw is None:
+        if fallback:
+            return fallback, f"ОКТМО не указан, использовано значение по умолчанию ({fallback})"
+        return "", "ОКТМО не указан в исходном файле и не задан в настройках программы"
+
+    cleaned = _clean_oktmo_digits(raw)
     if not cleaned:
-        return default_oktmo, "ОКТМО пустой, использовано значение по умолчанию"
+        if fallback:
+            return fallback, f"ОКТМО пустой, использовано значение по умолчанию ({fallback})"
+        return "", "ОКТМО пустой в исходном файле и не задан в настройках программы"
 
     if len(cleaned) in (8, 11):
         return cleaned, None
-
-    # Common issue: leading zeros lost (e.g. 7 digits -> pad to 8, 10 digits -> pad to 11)
-    if len(cleaned) == 7:
-        return cleaned.zfill(8), None
-    if len(cleaned) == 10:
-        return cleaned.zfill(11), None
 
     return cleaned, f"Нестандартная длина ОКТМО ({len(cleaned)} цифр): '{cleaned}'"
 

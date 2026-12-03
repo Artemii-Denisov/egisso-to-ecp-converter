@@ -229,14 +229,22 @@ def validate_and_convert_record(
         )
 
     # 6. OKTMO
-    oktmo, oktmo_warn = normalize_oktmo(record.oktmo, config.default_oktmo)
+    raw_oktmo_empty = record.oktmo is None or str(record.oktmo).strip() == ""
+    has_configured_oktmo = bool(config.default_oktmo.strip())
+    if has_configured_oktmo and (config.override_oktmo or raw_oktmo_empty):
+        oktmo, oktmo_warn = normalize_oktmo(config.default_oktmo, "")
+        oktmo_issue_val = config.default_oktmo
+    else:
+        oktmo, oktmo_warn = normalize_oktmo(record.oktmo, config.default_oktmo)
+        oktmo_issue_val = "" if record.oktmo is None else str(record.oktmo)
+
     if oktmo_warn:
         issues.append(
             ValidationIssue(
                 file_source=record.file_source,
                 row_index=record.row_index,
                 field_name="OKTMO",
-                value=str(record.oktmo),
+                value=oktmo_issue_val,
                 message=oktmo_warn,
                 severity=ValidationSeverity.WARNING,
             )

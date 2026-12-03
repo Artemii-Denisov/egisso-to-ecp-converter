@@ -234,3 +234,48 @@ class TestFlkRules:
         decision, issues = validate_and_convert_record(rec, cfg)
         assert decision is not None
         assert any("ФЛК №29" in i.message and i.severity == ValidationSeverity.WARNING for i in issues)
+
+    def test_oktmo_default_fallback_and_override(self) -> None:
+        # 1. Missing OKTMO in both record and config -> empty string (no hardcoded 62701000001) + warning
+        cfg_empty = ConversionConfig(input_path=Path("."), output_dir=Path("."))
+        rec_missing = make_valid_record()
+        rec_missing.oktmo = None
+        dec_empty, issues_empty = validate_and_convert_record(rec_missing, cfg_empty)
+        assert dec_empty is not None
+        assert dec_empty.oktmo == ""
+        assert any(i.field_name == "OKTMO" and i.severity == ValidationSeverity.WARNING for i in issues_empty)
+
+        # 2. Missing OKTMO in record, user configured default_oktmo -> uses user's OKTMO cleanly
+        cfg_default = ConversionConfig(
+            input_path=Path("."),
+            output_dir=Path("."),
+            default_oktmo="33701000001",
+            override_oktmo=False,
+        )
+        dec_def, issues_def = validate_and_convert_record(rec_missing, cfg_default)
+        assert dec_def is not None
+        assert dec_def.oktmo == "33701000001"
+        assert dec_def.region_code == "33"
+        assert not any(i.field_name == "OKTMO" for i in issues_def)
+
+        # 3. Record has OKTMO, override_oktmo=False -> preserves record's OKTMO
+        rec_existing = make_valid_record()
+        rec_existing.oktmo = "62701000001"
+        dec_keep, _ = validate_and_convert_record(rec_existing, cfg_default)
+        assert dec_keep is not None
+        assert dec_keep.oktmo == "62701000001"
+        assert dec_keep.region_code == "62"
+
+        # 4. Record has old OKTMO, override_oktmo=True -> replaces with configured OKTMO
+        cfg_override = ConversionConfig(
+            input_path=Path("."),
+            output_dir=Path("."),
+            default_oktmo="45382000",
+            override_oktmo=True,
+        )
+        dec_over, issues_over = validate_and_convert_record(rec_existing, cfg_override)
+        assert dec_over is not None
+        assert dec_over.oktmo == "45382000"
+        assert dec_over.region_code == "45"
+        assert not any(i.field_name == "OKTMO" for i in issues_over)
+

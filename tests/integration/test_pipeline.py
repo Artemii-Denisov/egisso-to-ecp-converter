@@ -399,3 +399,68 @@ def test_pipeline_with_mapping_rules(tmp_path: Path) -> None:
     assert str(ws.cell(row=3, column=COL_INDEX["Решение_СведенияОНазначении_КодЛокальнойКатегории"] + 1).value) == "101"
     wb.close()
 
+
+def test_pipeline_oktmo_alias_and_override(tmp_path: Path) -> None:
+    in_dir = tmp_path / "in_oktmo"
+    in_dir.mkdir()
+    sample_file = in_dir / "reg_2024_05.xlsx"
+
+    wb_in = openpyxl.Workbook()
+    ws_in = wb_in.active
+    assert ws_in is not None
+    ws_in.append([
+        "LMSZID",
+        "categoryID",
+        "ONMSZCode",
+        "SNILS_recip",
+        "FamilyName_recip",
+        "Name_recip",
+        "BirthDate_recip",
+        "decision_date",
+        "dateStart",
+        "amount",
+        "Код ОКТМО",
+    ])
+    ws_in.append([
+        "0377",
+        "101",
+        "0377",
+        "112-233-445 95",
+        "Жилин",
+        "Дмитрий",
+        "1990-04-12",
+        "2024-05-10",
+        "2024-05-01",
+        2500.0,
+        "11701000",
+    ])
+    wb_in.save(sample_file)
+    wb_in.close()
+
+    # 1. Alias "Код ОКТМО" recognized from Excel when override_oktmo=False
+    out_alias = tmp_path / "out_alias"
+    cfg_alias = ConversionConfig(input_path=in_dir, output_dir=out_alias, export_csv=True)
+    sum_alias = ConversionPipeline(cfg_alias).run()
+    assert sum_alias.valid_decisions_count == 1
+    with open(sum_alias.csv_files_written[0], encoding="utf-8-sig") as f:
+        rows_alias = list(csv.reader(f))
+    assert rows_alias[2][COL_INDEX["Решение_СведенияОНазначении_ОКТМО"]] == "11701000"
+    assert rows_alias[2][COL_INDEX["Решение_СведенияОНазначении_КодРегиона"]] == "11"
+
+    # 2. Override mode replaces source OKTMO with municipality's OKTMO
+    out_over = tmp_path / "out_override"
+    cfg_over = ConversionConfig(
+        input_path=in_dir,
+        output_dir=out_over,
+        export_csv=True,
+        default_oktmo="78000000",
+        override_oktmo=True,
+    )
+    sum_over = ConversionPipeline(cfg_over).run()
+    assert sum_over.valid_decisions_count == 1
+    with open(sum_over.csv_files_written[0], encoding="utf-8-sig") as f:
+        rows_over = list(csv.reader(f))
+    assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_ОКТМО"]] == "78000000"
+    assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_КодРегиона"]] == "78"
+
+

@@ -147,6 +147,20 @@ def convert(
             help="Код формы предоставления (по умолчанию: 3)",
         ),
     ] = "3",
+    oktmo: Annotated[
+        str,
+        typer.Option(
+            "--oktmo",
+            help="Код ОКТМО муниципалитета (8 или 11 цифр) по умолчанию",
+        ),
+    ] = "",
+    override_oktmo: Annotated[
+        bool,
+        typer.Option(
+            "--override-oktmo/--no-override-oktmo",
+            help="Принудительно заменять ОКТМО из исходных файлов значением --oktmo",
+        ),
+    ] = False,
     mapping_file: Annotated[
         Path | None,
         typer.Option(
@@ -190,6 +204,8 @@ def convert(
         code_category_num=code_category,
         funding_source=funding_source,
         assignment_form=assignment_form,
+        default_oktmo=oktmo,
+        override_oktmo=override_oktmo,
         mapping_file=mapping_file,
     )
 

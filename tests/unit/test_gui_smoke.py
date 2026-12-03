@@ -56,6 +56,8 @@ def test_app_icon_and_main_window_icon() -> None:
         assert "⚡" not in window.tab_widget.tabText(0)
         assert "📋" not in window.tab_widget.tabText(1)
         assert window.btn_theme.text() == "Светлая тема"
+        assert hasattr(window, "txt_oktmo")
+        assert hasattr(window, "cb_override_oktmo")
 
         # Test adding an empty row
         init_rows = window.table_mapping.rowCount()

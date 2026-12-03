@@ -39,6 +39,7 @@ from egisso_to_ecp.domain.models import (
     ConversionSummary,
     LmszMappingRule,
 )
+from egisso_to_ecp.domain.normalizers import normalize_oktmo
 from egisso_to_ecp.infrastructure.readers.mapping_reader import (
     create_mapping_template_csv,
     create_mapping_template_excel,
@@ -52,7 +53,7 @@ from egisso_to_ecp.presentation.gui.worker import ConversionWorker
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "0.1.4"
+APP_VERSION = "0.1.5"
 
 LICENSE_AND_DISCLAIMER_TEXT = """Лицензия на бесплатное использование (MIT) и отказ от ответственности
 
@@ -749,6 +750,29 @@ class MainWindow(QMainWindow):
         org_grid.addWidget(lbl_fund, 3, 2)
         org_grid.addWidget(self.txt_funding, 3, 3)
 
+        lbl_oktmo = QLabel("Код ОКТМО:")
+        lbl_oktmo.setObjectName("FieldLabel")
+        saved_oktmo = str(self.settings.value("ui/default_oktmo", ""))
+        self.txt_oktmo = QLineEdit(saved_oktmo)
+        self.txt_oktmo.setFixedHeight(34)
+        self.txt_oktmo.setPlaceholderText("8 или 11 цифр (напр. 45382000)")
+        self.txt_oktmo.setToolTip(
+            "Код ОКТМО вашего муниципалитета (8 или 11 цифр).\n"
+            "Используется, если в исходном файле нет столбца ОКТМО или ячейка пустая,\n"
+            "либо для всех записей при включённой опции «Заменять ОКТМО из исходных файлов»."
+        )
+        org_grid.addWidget(lbl_oktmo, 4, 0)
+        org_grid.addWidget(self.txt_oktmo, 4, 1)
+
+        saved_override_oktmo = str(self.settings.value("ui/override_oktmo", "false")).lower() == "true"
+        self.cb_override_oktmo = QCheckBox("Заменять ОКТМО из исходных файлов")
+        self.cb_override_oktmo.setChecked(saved_override_oktmo)
+        self.cb_override_oktmo.setToolTip(
+            "Принудительно подставлять указанный слева код ОКТМО во все выгружаемые записи,\n"
+            "даже если в исходных файлах ЕГИССО указан старый или иной код ОКТМО."
+        )
+        org_grid.addWidget(self.cb_override_oktmo, 4, 2, 1, 2)
+
         org_grid.setColumnStretch(1, 1)
         org_grid.setColumnStretch(3, 1)
         org_outer.addLayout(org_grid)
@@ -1171,6 +1195,28 @@ class MainWindow(QMainWindow):
         lmsz_val = self.txt_lmsz.text().strip()
         cat_val = self.txt_category.text().strip()
         fund_val = self.txt_funding.text().strip() or "5"
+        raw_oktmo_val = self.txt_oktmo.text().strip()
+        override_oktmo_val = self.cb_override_oktmo.isChecked()
+
+        if override_oktmo_val and not raw_oktmo_val:
+            QMessageBox.warning(
+                self,
+                "Не указан ОКТМО",
+                "Для замены ОКТМО из исходных файлов укажите ваш код ОКТМО (8 или 11 цифр) в блоке реквизитов.",
+            )
+            return
+
+        oktmo_val = ""
+        if raw_oktmo_val:
+            cleaned_oktmo, oktmo_err = normalize_oktmo(raw_oktmo_val, "")
+            if oktmo_err or not cleaned_oktmo:
+                QMessageBox.warning(
+                    self,
+                    "Некорректный код ОКТМО",
+                    f"Код ОКТМО должен содержать 8 или 11 цифр.\n{oktmo_err or ''}".strip(),
+                )
+                return
+            oktmo_val = cleaned_oktmo
 
         self.settings.setValue("ui/provider_code", provider_val)
         self.settings.setValue("ui/onmsz_inn", inn_val)
@@ -1180,6 +1226,8 @@ class MainWindow(QMainWindow):
         self.settings.setValue("ui/code_lmsz", lmsz_val)
         self.settings.setValue("ui/code_category", cat_val)
         self.settings.setValue("ui/funding_source", fund_val)
+        self.settings.setValue("ui/default_oktmo", oktmo_val)
+        self.settings.setValue("ui/override_oktmo", "true" if override_oktmo_val else "false")
 
         rules = self._get_rules_from_table()
         config = ConversionConfig(
@@ -1198,6 +1246,8 @@ class MainWindow(QMainWindow):
             code_lmsz_num=lmsz_val,
             code_category_num=cat_val,
             funding_source=fund_val,
+            default_oktmo=oktmo_val,
+            override_oktmo=override_oktmo_val,
             mapping_rules=rules,
         )
 

@@ -242,8 +242,9 @@ class ConversionConfig(BaseModel):
     periodicity: str = "2"
     decision_basis: str = "1"
     package_size_limit_mb: float = 18.5
-    default_oktmo: str = "62701000001"
-    default_region_code: str = "62"
+    default_oktmo: str = ""
+    override_oktmo: bool = False
+    default_region_code: str = ""
     default_measury_code: str = "383"
 
 
