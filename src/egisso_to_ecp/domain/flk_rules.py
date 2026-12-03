@@ -464,9 +464,10 @@ def validate_and_convert_record(
     if has_fatal_error or not snils or not birth_date or not dec_date or not start_date:
         return None, issues
 
-    # Generate deterministic or unique decision ID
-    # Решение_ИДЗаписи must match the GUID pattern; non-GUID source IDs are not reused.
-    decision_id = (
+    # Separate transport record GUID (Решение_ИДЗаписи) from persistent measure UUID (ИДМеры):
+    # - Решение_ИДЗаписи gets a fresh UUIDv4 on every export so re-uploads after FLK fixes never collide;
+    # - Решение_СведенияОНазначении_ИДМеры preserves the historical EGISSO UUID (or deterministic UUIDv5).
+    measure_id = (
         next((v.strip() for v in (record.assignment_fact_uuid, record.fact_id) if v and is_uuid_str(v)), None)
         or str(
             uuid.uuid5(
@@ -475,6 +476,7 @@ def validate_and_convert_record(
             )
         )
     )
+    decision_id = str(uuid.uuid4())
     if record.reason_num:
         decision_num = record.reason_num
     elif record.fact_id and not is_uuid_str(record.fact_id):
@@ -597,7 +599,7 @@ def validate_and_convert_record(
         assignment_form=assignment_form,
         periodicity=periodicity,
         funding_source=funding_source,
-        id_measure=decision_id,
+        id_measure=measure_id,
         region_code=region_code,
         code_msz=code_msz,
         code_lmsz=code_lmsz,

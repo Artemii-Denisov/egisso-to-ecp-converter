@@ -343,7 +343,10 @@ def test_real_sample_file_smoke(tmp_path: Path) -> None:
     id_measure_2 = ws.cell(row=5, column=COL_INDEX["Решение_СведенияОНазначении_ИДМеры"] + 1).value
 
     assert id_measure_1 != id_measure_2
-    assert id_measure_1 == ws.cell(row=3, column=COL_INDEX["Решение_ИДЗаписи"] + 1).value
+    id_rec_1 = ws.cell(row=3, column=COL_INDEX["Решение_ИДЗаписи"] + 1).value
+    assert is_uuid_str(str(id_measure_1))
+    assert is_uuid_str(str(id_rec_1))
+    assert id_measure_1 != id_rec_1
 
     # Rows 4 & 6: Period rows with native numeric types
     amt_cell = ws.cell(row=4, column=COL_INDEX["Решение_СведенияОНазначении_ПериодыНазначения_СуммаКоличество"] + 1)
@@ -462,5 +465,8 @@ def test_pipeline_oktmo_alias_and_override(tmp_path: Path) -> None:
         rows_over = list(csv.reader(f))
     assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_ОКТМО"]] == "78000000"
     assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_КодРегиона"]] == "78"
+    # Re-export must generate a new transport Решение_ИДЗаписи while preserving persistent ИДМеры
+    assert rows_alias[2][COL_INDEX["Решение_ИДЗаписи"]] != rows_over[2][COL_INDEX["Решение_ИДЗаписи"]]
+    assert rows_alias[2][COL_INDEX["Решение_СведенияОНазначении_ИДМеры"]] == rows_over[2][COL_INDEX["Решение_СведенияОНазначении_ИДМеры"]]
 
 

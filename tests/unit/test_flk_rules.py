@@ -47,7 +47,9 @@ class TestFlkRules:
         assert len(decision.periods) == 1
         assert decision.periods[0].amount == "5000.00"
         assert decision.periods[0].measury_code == "383"
-        assert decision.id_measure == decision.id_decision
+        assert is_uuid_str(decision.id_decision)
+        assert is_uuid_str(decision.id_measure)
+        assert decision.id_decision != decision.id_measure
         assert decision.id_onmsz == "0377"
         assert decision.reason_num == "FACT-001"
 
@@ -58,13 +60,19 @@ class TestFlkRules:
         assert decision.id_decision != "FACT-001"
         assert is_uuid_str(decision.id_decision)
 
-    def test_guid_fact_uuid_is_reused_as_record_id(self) -> None:
+    def test_guid_fact_uuid_preserved_in_measure_id_and_record_id_regenerated(self) -> None:
         cfg = ConversionConfig(input_path=Path("."), output_dir=Path("."))
         rec = make_valid_record()
         rec.assignment_fact_uuid = "1a2b3c4d-0001-4a5b-8c6d-000000000001"
-        decision, _ = validate_and_convert_record(rec, cfg)
-        assert decision is not None
-        assert decision.id_decision == "1a2b3c4d-0001-4a5b-8c6d-000000000001"
+        dec1, _ = validate_and_convert_record(rec, cfg)
+        dec2, _ = validate_and_convert_record(rec, cfg)
+        assert dec1 is not None and dec2 is not None
+        assert dec1.id_measure == "1a2b3c4d-0001-4a5b-8c6d-000000000001"
+        assert dec2.id_measure == "1a2b3c4d-0001-4a5b-8c6d-000000000001"
+        assert is_uuid_str(dec1.id_decision)
+        assert is_uuid_str(dec2.id_decision)
+        assert dec1.id_decision != "1a2b3c4d-0001-4a5b-8c6d-000000000001"
+        assert dec1.id_decision != dec2.id_decision
 
     def test_guid_onmsz_fallback_is_rejected(self) -> None:
         cfg = ConversionConfig(input_path=Path("."), output_dir=Path("."))
@@ -95,7 +103,9 @@ class TestFlkRules:
         assert decision.id_onmsz == "6220000001"
         assert decision.code_msz == "220119"  # Default federal TMSZ
         assert decision.reason_num == "РЕШ-20261111-0004"
-        assert decision.id_measure == decision.id_decision
+        assert is_uuid_str(decision.id_measure)
+        assert is_uuid_str(decision.id_decision)
+        assert decision.id_measure != decision.id_decision
         assert decision.code_lmsz == "88e2558c-7d6a-42e5-94c8-af9e8444d6c1"
         assert decision.local_category_code == "d534a0cc-c323-4845-b18f-00ea013493bb"
         assert not [i for i in issues if i.severity.value == "ERROR"]

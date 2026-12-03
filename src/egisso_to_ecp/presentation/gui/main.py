@@ -55,7 +55,7 @@ from egisso_to_ecp.presentation.gui.worker import ConversionWorker
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "0.1.6"
+APP_VERSION = "0.1.7"
 
 LICENSE_AND_DISCLAIMER_TEXT = """Лицензия на бесплатное использование (MIT) и отказ от ответственности
 
