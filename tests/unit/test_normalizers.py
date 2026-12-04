@@ -15,6 +15,7 @@ from egisso_to_ecp.domain.normalizers import (
     normalize_oktmo,
     normalize_onmsz_id,
     normalize_snils,
+    resolve_region_code,
 )
 
 
@@ -120,6 +121,18 @@ class TestOktmoNormalizer:
         res, warn = normalize_oktmo(None, default_oktmo="62701000001")
         assert res == "62701000001"
         assert warn is not None
+
+    def test_resolve_region_code_ssrf(self) -> None:
+        assert resolve_region_code("11000000000") == "29"  # Архангельская область
+        assert resolve_region_code("11800000000") == "83"  # Ненецкий АО
+        assert resolve_region_code("45382000") == "77"     # Москва
+        assert resolve_region_code("40000000") == "78"     # Санкт-Петербург
+        assert resolve_region_code("97701000001") == "21"  # Чувашская Республика
+        assert resolve_region_code("86701000001") == "10"  # Республика Карелия
+        assert resolve_region_code("71876000") == "86"     # ХМАО
+        assert resolve_region_code("71900000") == "89"     # ЯНАО
+        assert resolve_region_code("11000000000", explicit_region_code="29") == "29"
+        assert resolve_region_code("11000000000", explicit_region_code="5") == "05"
 
 
 class TestPathDateExtractor:

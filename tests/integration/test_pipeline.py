@@ -448,7 +448,7 @@ def test_pipeline_oktmo_alias_and_override(tmp_path: Path) -> None:
     with open(sum_alias.csv_files_written[0], encoding="utf-8-sig") as f:
         rows_alias = list(csv.reader(f))
     assert rows_alias[2][COL_INDEX["Решение_СведенияОНазначении_ОКТМО"]] == "11701000"
-    assert rows_alias[2][COL_INDEX["Решение_СведенияОНазначении_КодРегиона"]] == "11"
+    assert rows_alias[2][COL_INDEX["Решение_СведенияОНазначении_КодРегиона"]] == "29"
 
     # 2. Override mode replaces source OKTMO with municipality's OKTMO
     out_over = tmp_path / "out_override"
@@ -456,14 +456,14 @@ def test_pipeline_oktmo_alias_and_override(tmp_path: Path) -> None:
         input_path=in_dir,
         output_dir=out_over,
         export_csv=True,
-        default_oktmo="78000000",
+        default_oktmo="40000000",  # г. Санкт-Петербург (ОКТМО 40... -> ССРФ 78)
         override_oktmo=True,
     )
     sum_over = ConversionPipeline(cfg_over).run()
     assert sum_over.valid_decisions_count == 1
     with open(sum_over.csv_files_written[0], encoding="utf-8-sig") as f:
         rows_over = list(csv.reader(f))
-    assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_ОКТМО"]] == "78000000"
+    assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_ОКТМО"]] == "40000000"
     assert rows_over[2][COL_INDEX["Решение_СведенияОНазначении_КодРегиона"]] == "78"
     # Re-export must generate a new transport Решение_ИДЗаписи while preserving persistent ИДМеры
     assert rows_alias[2][COL_INDEX["Решение_ИДЗаписи"]] != rows_over[2][COL_INDEX["Решение_ИДЗаписи"]]

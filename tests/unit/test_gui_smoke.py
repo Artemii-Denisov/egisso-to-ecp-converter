@@ -58,6 +58,7 @@ def test_app_icon_and_main_window_icon() -> None:
         assert window.btn_theme.text() == "Светлая тема"
         assert hasattr(window, "txt_oktmo")
         assert hasattr(window, "cb_override_oktmo")
+        assert hasattr(window, "txt_region")
 
         # Verify zero vertical overlap across small, 125%-scaled, and full-HD window sizes
         left_fields = [
@@ -66,6 +67,7 @@ def test_app_icon_and_main_window_icon() -> None:
             window.txt_kpp,
             window.txt_ogrn,
             window.txt_oktmo,
+            window.txt_region,
         ]
         right_fields = [
             window.txt_tmsz,

@@ -161,6 +161,13 @@ def convert(
             help="Принудительно заменять ОКТМО из исходных файлов значением --oktmo",
         ),
     ] = False,
+    region_code: Annotated[
+        str,
+        typer.Option(
+            "--region",
+            help="Код субъекта РФ (ССРФ, 2 цифры). Если не задан — определяется автоматически по ОКТМО",
+        ),
+    ] = "",
     mapping_file: Annotated[
         Path | None,
         typer.Option(
@@ -206,6 +213,7 @@ def convert(
         assignment_form=assignment_form,
         default_oktmo=oktmo,
         override_oktmo=override_oktmo,
+        default_region_code=region_code,
         mapping_file=mapping_file,
     )
 

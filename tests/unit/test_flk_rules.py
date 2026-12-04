@@ -193,12 +193,12 @@ class TestFlkRules:
             decision_date="2024-05-01",
             date_start="2024-05-01",
             amount=3500,
-            oktmo=62701000001,  # type: ignore[arg-type]
+            oktmo=61701000001,  # type: ignore[arg-type]
         )
         decision, issues = validate_and_convert_record(rec, cfg)
         assert decision is not None
         assert decision.snils_recipient == "11223344595"
-        assert decision.oktmo == "62701000001"
+        assert decision.oktmo == "61701000001"
         assert decision.region_code == "62"
         assert not [i for i in issues if i.severity == ValidationSeverity.ERROR]
 
@@ -255,28 +255,28 @@ class TestFlkRules:
         assert dec_empty.oktmo == ""
         assert any(i.field_name == "OKTMO" and i.severity == ValidationSeverity.WARNING for i in issues_empty)
 
-        # 2. Missing OKTMO in record, user configured default_oktmo -> uses user's OKTMO cleanly
+        # 2. Missing OKTMO in record, user configured default_oktmo -> uses user's OKTMO & SSRF region code
         cfg_default = ConversionConfig(
             input_path=Path("."),
             output_dir=Path("."),
-            default_oktmo="33701000001",
+            default_oktmo="11000000000",  # Архангельская область (ОКТМО 11... -> ССРФ 29)
             override_oktmo=False,
         )
         dec_def, issues_def = validate_and_convert_record(rec_missing, cfg_default)
         assert dec_def is not None
-        assert dec_def.oktmo == "33701000001"
-        assert dec_def.region_code == "33"
+        assert dec_def.oktmo == "11000000000"
+        assert dec_def.region_code == "29"
         assert not any(i.field_name == "OKTMO" for i in issues_def)
 
-        # 3. Record has OKTMO, override_oktmo=False -> preserves record's OKTMO
+        # 3. Record has OKTMO, override_oktmo=False -> preserves record's OKTMO and maps SSRF
         rec_existing = make_valid_record()
-        rec_existing.oktmo = "62701000001"
+        rec_existing.oktmo = "97701000001"  # Чувашская Республика (ОКТМО 97... -> ССРФ 21)
         dec_keep, _ = validate_and_convert_record(rec_existing, cfg_default)
         assert dec_keep is not None
-        assert dec_keep.oktmo == "62701000001"
-        assert dec_keep.region_code == "62"
+        assert dec_keep.oktmo == "97701000001"
+        assert dec_keep.region_code == "21"
 
-        # 4. Record has old OKTMO, override_oktmo=True -> replaces with configured OKTMO
+        # 4. Record has old OKTMO, override_oktmo=True -> replaces with configured OKTMO (Москва 45... -> ССРФ 77)
         cfg_override = ConversionConfig(
             input_path=Path("."),
             output_dir=Path("."),
@@ -286,6 +286,18 @@ class TestFlkRules:
         dec_over, issues_over = validate_and_convert_record(rec_existing, cfg_override)
         assert dec_over is not None
         assert dec_over.oktmo == "45382000"
-        assert dec_over.region_code == "45"
+        assert dec_over.region_code == "77"
         assert not any(i.field_name == "OKTMO" for i in issues_over)
+
+        # 5. Explicit default_region_code overrides auto-detection
+        cfg_explicit_reg = ConversionConfig(
+            input_path=Path("."),
+            output_dir=Path("."),
+            default_oktmo="11800000000",
+            override_oktmo=True,
+            default_region_code="29",
+        )
+        dec_exp, _ = validate_and_convert_record(rec_existing, cfg_explicit_reg)
+        assert dec_exp is not None
+        assert dec_exp.region_code == "29"
 

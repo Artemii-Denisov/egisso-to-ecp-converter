@@ -28,6 +28,7 @@ from egisso_to_ecp.domain.normalizers import (
     normalize_oktmo,
     normalize_onmsz_id,
     normalize_snils,
+    resolve_region_code,
 )
 
 if TYPE_CHECKING:
@@ -559,7 +560,7 @@ def validate_and_convert_record(
     monetization_val = monetization_flag if monetization_flag is not None else True
 
     period_id = f"{decision_id}_P1"
-    region_code = oktmo[:2] if len(oktmo) >= 2 and oktmo[:2].isdigit() else config.default_region_code
+    region_code = resolve_region_code(oktmo, config.default_region_code)
 
     period = EcpPeriod(
         id_period=period_id,

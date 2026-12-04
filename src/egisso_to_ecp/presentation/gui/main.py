@@ -55,7 +55,7 @@ from egisso_to_ecp.presentation.gui.worker import ConversionWorker
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "0.1.7"
+APP_VERSION = "0.1.8"
 
 LICENSE_AND_DISCLAIMER_TEXT = """Лицензия на бесплатное использование (MIT) и отказ от ответственности
 
@@ -806,7 +806,20 @@ class MainWindow(QMainWindow):
         )
         org_grid.addWidget(self.cb_override_oktmo, 4, 2, 1, 2)
 
-        for r in range(5):
+        lbl_region = QLabel("Код региона (ССРФ):")
+        lbl_region.setObjectName("FieldLabel")
+        saved_region = str(self.settings.value("ui/default_region_code", ""))
+        self.txt_region = QLineEdit(saved_region)
+        self.txt_region.setFixedHeight(32)
+        self.txt_region.setPlaceholderText("Авто по ОКТМО (напр. 29, 77)")
+        self.txt_region.setToolTip(
+            "Двузначный код субъекта РФ по справочнику ССРФ (напр. 29 — Архангельская обл., 77 — Москва).\n"
+            "Если оставить пустым, определяется автоматически по ОКТМО через таблицу соответствия."
+        )
+        org_grid.addWidget(lbl_region, 5, 0)
+        org_grid.addWidget(self.txt_region, 5, 1)
+
+        for r in range(6):
             org_grid.setRowMinimumHeight(r, 34)
         org_grid.setColumnStretch(1, 1)
         org_grid.setColumnStretch(3, 1)
@@ -1236,6 +1249,7 @@ class MainWindow(QMainWindow):
         fund_val = self.txt_funding.text().strip() or "5"
         raw_oktmo_val = self.txt_oktmo.text().strip()
         override_oktmo_val = self.cb_override_oktmo.isChecked()
+        raw_region_val = self.txt_region.text().strip()
 
         if override_oktmo_val and not raw_oktmo_val:
             QMessageBox.warning(
@@ -1257,6 +1271,18 @@ class MainWindow(QMainWindow):
                 return
             oktmo_val = cleaned_oktmo
 
+        region_val = ""
+        if raw_region_val:
+            digits_reg = "".join(ch for ch in raw_region_val if ch.isdigit())
+            if not digits_reg or len(digits_reg) > 2:
+                QMessageBox.warning(
+                    self,
+                    "Некорректный код региона",
+                    "Код региона (ССРФ) должен состоять из 2 цифр (например, 29 или 77), либо оставьте поле пустым для автоопределения.",
+                )
+                return
+            region_val = digits_reg.zfill(2)
+
         self.settings.setValue("ui/provider_code", provider_val)
         self.settings.setValue("ui/onmsz_inn", inn_val)
         self.settings.setValue("ui/onmsz_kpp", kpp_val)
@@ -1267,6 +1293,7 @@ class MainWindow(QMainWindow):
         self.settings.setValue("ui/funding_source", fund_val)
         self.settings.setValue("ui/default_oktmo", oktmo_val)
         self.settings.setValue("ui/override_oktmo", "true" if override_oktmo_val else "false")
+        self.settings.setValue("ui/default_region_code", region_val)
 
         rules = self._get_rules_from_table()
         config = ConversionConfig(
@@ -1287,6 +1314,7 @@ class MainWindow(QMainWindow):
             funding_source=fund_val,
             default_oktmo=oktmo_val,
             override_oktmo=override_oktmo_val,
+            default_region_code=region_val,
             mapping_rules=rules,
         )
 
