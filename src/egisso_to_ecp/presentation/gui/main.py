@@ -679,6 +679,15 @@ class MainWindow(QMainWindow):
         self.cb_format_xml.setToolTip("Сохранять иерархические пакеты XML в отдельную папку /xml/")
         checks_grid.addWidget(self.cb_format_xml, 1, 2)
 
+        saved_five_measures = str(self.settings.value("ui/export_five_measures_xlsx", "true")).lower() == "true"
+        self.cb_format_five_measures = QCheckBox("Шаблон 5 рег. мер (.xlsx)")
+        self.cb_format_five_measures.setChecked(saved_five_measures)
+        self.cb_format_five_measures.setToolTip(
+            "Автоматически выгружать 5 региональных мер (ТМСЗ: 220102, 220001, 220131, 120088, 220154, 320013)\n"
+            "в официальный шаблон СФР (папка /5_measures_xlsx/) отдельно от пакетов РСМСЗ."
+        )
+        checks_grid.addWidget(self.cb_format_five_measures, 2, 0, 1, 3)
+
         checks_grid.setColumnStretch(0, 1)
         checks_grid.setColumnStretch(1, 1)
         checks_grid.setColumnStretch(2, 1)
@@ -973,7 +982,7 @@ class MainWindow(QMainWindow):
 
         # Table
         self.table_mapping = QTableWidget()
-        self.table_mapping.setColumnCount(7)
+        self.table_mapping.setColumnCount(8)
         self.table_mapping.setHorizontalHeaderLabels([
             "UUID меры (ЛМСЗ)",
             "Код ЛМСЗ",
@@ -982,6 +991,7 @@ class MainWindow(QMainWindow):
             "Код категории",
             "Наименование категории",
             "Код ОНМСЗ",
+            "Код ТМСЗ",
         ])
         header = self.table_mapping.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
@@ -991,12 +1001,14 @@ class MainWindow(QMainWindow):
         header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(6, QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(7, QHeaderView.ResizeMode.Interactive)
 
-        self.table_mapping.setColumnWidth(0, 170)
-        self.table_mapping.setColumnWidth(1, 90)
-        self.table_mapping.setColumnWidth(3, 170)
-        self.table_mapping.setColumnWidth(4, 110)
-        self.table_mapping.setColumnWidth(6, 110)
+        self.table_mapping.setColumnWidth(0, 160)
+        self.table_mapping.setColumnWidth(1, 80)
+        self.table_mapping.setColumnWidth(3, 160)
+        self.table_mapping.setColumnWidth(4, 100)
+        self.table_mapping.setColumnWidth(6, 100)
+        self.table_mapping.setColumnWidth(7, 90)
 
         self.table_mapping.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table_mapping.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -1030,6 +1042,7 @@ class MainWindow(QMainWindow):
                 rule.category_code,
                 rule.category_name,
                 rule.onmsz_code,
+                rule.tmsz_code,
             ]
             for c_idx, val in enumerate(row_vals):
                 item = QTableWidgetItem(val)
@@ -1041,11 +1054,11 @@ class MainWindow(QMainWindow):
         rules: list[LmszMappingRule] = []
         for r in range(self.table_mapping.rowCount()):
             cells: list[str] = []
-            for c in range(7):
+            for c in range(8):
                 it = self.table_mapping.item(r, c)
                 cells.append(it.text().strip() if it else "")
 
-            lmsz_uuid, lmsz_code, lmsz_name, cat_uuid, cat_code, cat_name, onmsz = cells
+            lmsz_uuid, lmsz_code, lmsz_name, cat_uuid, cat_code, cat_name, onmsz, tmsz = cells
             if lmsz_uuid or lmsz_code or lmsz_name:
                 rules.append(
                     LmszMappingRule(
@@ -1056,6 +1069,7 @@ class MainWindow(QMainWindow):
                         category_code=cat_code,
                         category_name=cat_name,
                         onmsz_code=onmsz,
+                        tmsz_code=tmsz,
                     )
                 )
         return rules
@@ -1235,8 +1249,17 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Ошибка ввода", "Укажите папку для сохранения результатов.")
             return
 
-        if not self.cb_format_csv.isChecked() and not self.cb_format_xlsx.isChecked() and not self.cb_format_xml.isChecked():
-            QMessageBox.warning(self, "Ошибка выбора формата", "Выберите хотя бы один формат выгрузки (CSV, Excel или XML).")
+        if (
+            not self.cb_format_csv.isChecked()
+            and not self.cb_format_xlsx.isChecked()
+            and not self.cb_format_xml.isChecked()
+            and not self.cb_format_five_measures.isChecked()
+        ):
+            QMessageBox.warning(
+                self,
+                "Ошибка выбора формата",
+                "Выберите хотя бы один формат выгрузки (CSV, Excel, XML или Шаблон 5 рег. мер).",
+            )
             return
 
         provider_val = self.txt_provider.text().strip() or "1788"
@@ -1294,6 +1317,10 @@ class MainWindow(QMainWindow):
         self.settings.setValue("ui/default_oktmo", oktmo_val)
         self.settings.setValue("ui/override_oktmo", "true" if override_oktmo_val else "false")
         self.settings.setValue("ui/default_region_code", region_val)
+        self.settings.setValue(
+            "ui/export_five_measures_xlsx",
+            "true" if self.cb_format_five_measures.isChecked() else "false",
+        )
 
         rules = self._get_rules_from_table()
         config = ConversionConfig(
@@ -1304,6 +1331,7 @@ class MainWindow(QMainWindow):
             export_csv=self.cb_format_csv.isChecked(),
             export_xlsx=self.cb_format_xlsx.isChecked(),
             export_xml=self.cb_format_xml.isChecked(),
+            export_five_measures_xlsx=self.cb_format_five_measures.isChecked(),
             provider_code=provider_val,
             onmsz_inn=inn_val,
             onmsz_kpp=kpp_val,
@@ -1353,6 +1381,7 @@ class MainWindow(QMainWindow):
             f"• Файлов CSV: {len(summary.csv_files_written)}\n"
             f"• Файлов XLSX: {len(summary.xlsx_files_written)}\n"
             f"• Файлов XML: {len(summary.xml_files_written)}\n"
+            f"• Шаблон 5 рег. мер (XLSX): {len(summary.five_measures_files_written)}\n"
         )
         if summary.error_report_path:
             msg += f"\nЗамечания ФЛК сохранены в:\n{summary.error_report_path.name}"

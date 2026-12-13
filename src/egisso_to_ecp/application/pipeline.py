@@ -18,6 +18,10 @@ from egisso_to_ecp.infrastructure.readers.mapping_reader import load_mapping_fil
 from egisso_to_ecp.infrastructure.scanner import DirectoryScanner
 from egisso_to_ecp.infrastructure.writers.ecp_csv_writer import EcpCsvWriter
 from egisso_to_ecp.infrastructure.writers.ecp_excel_writer import EcpExcelWriter
+from egisso_to_ecp.infrastructure.writers.ecp_five_measures_writer import (
+    FIVE_REGIONAL_MEASURES,
+    FiveMeasuresXlsxWriter,
+)
 from egisso_to_ecp.infrastructure.writers.ecp_xml_writer import EcpXmlWriter
 from egisso_to_ecp.infrastructure.writers.error_report_writer import ErrorReportWriter
 
@@ -114,38 +118,59 @@ class ConversionPipeline:
                 summary.error_report_path = err_writer.write_report(all_issues)
             return summary
 
-        # 3. Grouping and Splitting
-        self._log("Формирование пакетов решений...")
-        splitter = PackageSplitter(
-            provider_code=self.config.provider_code,
-            split_by_months=self.config.split_by_months,
-            max_size_mb=self.config.package_size_limit_mb,
-        )
-        packages = splitter.split_into_packages(all_decisions)
-        summary.packages_generated_count = len(packages)
-        self._log(f"Сформировано пакетов: {len(packages)}")
+        # 3. Separate 5 regional measures into official SFR template when enabled
+        five_measures_decisions: list[EcpDecision] = []
+        standard_decisions: list[EcpDecision] = all_decisions
+        if self.config.export_five_measures_xlsx:
+            five_measures_decisions = [
+                d for d in all_decisions if d.code_msz in FIVE_REGIONAL_MEASURES
+            ]
+            standard_decisions = [
+                d for d in all_decisions if d.code_msz not in FIVE_REGIONAL_MEASURES
+            ]
+            if five_measures_decisions:
+                five_dir = self.config.output_dir / "5_measures_xlsx"
+                five_writer = FiveMeasuresXlsxWriter(five_dir)
+                written_five = five_writer.write_grouped(five_measures_decisions)
+                summary.five_measures_files_written.extend(written_five)
+                self._log(
+                    f"Сформировано файлов по шаблону 5 рег. мер (XLSX): {len(written_five)} "
+                    f"(решений: {len(five_measures_decisions)})"
+                )
 
-        # 4. Writing Output Formats
-        if self.config.export_csv:
-            csv_dir = self.config.output_dir / "csv"
-            csv_writer = EcpCsvWriter(csv_dir)
-            for pkg in packages:
-                written_csv = csv_writer.write_package(pkg)
-                summary.csv_files_written.append(written_csv)
+        # 4. Grouping and Splitting standard RSMSZ packages
+        if standard_decisions:
+            self._log("Формирование пакетов решений...")
+            splitter = PackageSplitter(
+                provider_code=self.config.provider_code,
+                split_by_months=self.config.split_by_months,
+                max_size_mb=self.config.package_size_limit_mb,
+            )
+            packages = splitter.split_into_packages(standard_decisions)
+            summary.packages_generated_count = len(packages)
+            self._log(f"Сформировано пакетов: {len(packages)}")
 
-        if self.config.export_xlsx:
-            xlsx_dir = self.config.output_dir / "xlsx"
-            xlsx_writer = EcpExcelWriter(xlsx_dir)
-            for pkg in packages:
-                written_xlsx = xlsx_writer.write_package(pkg)
-                summary.xlsx_files_written.append(written_xlsx)
+            # 5. Writing Output Formats
+            if self.config.export_csv:
+                csv_dir = self.config.output_dir / "csv"
+                csv_writer = EcpCsvWriter(csv_dir)
+                for pkg in packages:
+                    written_csv = csv_writer.write_package(pkg)
+                    summary.csv_files_written.append(written_csv)
 
-        if self.config.export_xml:
-            xml_dir = self.config.output_dir / "xml"
-            xml_writer = EcpXmlWriter(xml_dir)
-            for pkg in packages:
-                written_xml = xml_writer.write_package(pkg)
-                summary.xml_files_written.append(written_xml)
+            if self.config.export_xlsx:
+                xlsx_dir = self.config.output_dir / "xlsx"
+                xlsx_writer = EcpExcelWriter(xlsx_dir)
+                for pkg in packages:
+                    written_xlsx = xlsx_writer.write_package(pkg)
+                    summary.xlsx_files_written.append(written_xlsx)
+
+            if self.config.export_xml:
+                xml_dir = self.config.output_dir / "xml"
+                xml_writer = EcpXmlWriter(xml_dir)
+                for pkg in packages:
+                    written_xml = xml_writer.write_package(pkg)
+                    summary.xml_files_written.append(written_xml)
 
         # 5. Writing Error Report
         if all_issues:

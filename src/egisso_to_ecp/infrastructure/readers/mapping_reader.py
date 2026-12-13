@@ -29,6 +29,7 @@ MAPPING_CSV_HEADERS = [
     "Код категории (число)",
     "Наименование категории",
     "Код ОНМСЗ",
+    "Код ТМСЗ (КМСЗ ЕЦП)",
 ]
 
 
@@ -62,7 +63,20 @@ def _detect_columns(headers: list[str]) -> dict[str, int]:
             ]
         ):
             mapping.setdefault("lmsz_uuid", idx)
-        # 2. LMSZ Code
+        # 2. TMSZ Code (check before LMSZ code to avoid matching "кодмсзппокмсз")
+        elif "категор" not in c and any(
+            k in c
+            for k in [
+                "кодтмсз",
+                "тмсз",
+                "tmsz",
+                "кодтиповоймеры",
+                "кодтиповоймсз",
+                "кодмсзппокмсз",
+            ]
+        ):
+            mapping.setdefault("tmsz_code", idx)
+        # 3. LMSZ Code
         elif "категор" not in c and any(
             k in c
             for k in [
@@ -239,6 +253,7 @@ def _parse_rows_with_col_map(
         cat_name = _get_val(row, "category_name")
         onmsz_val = _get_val(row, "onmsz_code")
         onmsz_code = normalize_onmsz_id(onmsz_val) if onmsz_val else default_onmsz
+        tmsz_code = normalize_code_num(_get_val(row, "tmsz_code"))
 
         # Skip rows where neither UUID nor code is present
         if not lmsz_uuid and not lmsz_code and not lmsz_name:
@@ -253,6 +268,7 @@ def _parse_rows_with_col_map(
                 category_code=cat_code,
                 category_name=cat_name,
                 onmsz_code=onmsz_code,
+                tmsz_code=tmsz_code,
             )
         )
 
@@ -275,6 +291,7 @@ def save_mapping_csv(rules: list[LmszMappingRule], file_path: Path) -> None:
                 r.category_code,
                 r.category_name,
                 r.onmsz_code,
+                r.tmsz_code,
             ])
 
 
@@ -341,6 +358,7 @@ def create_mapping_template_excel(file_path: Path) -> Path:
             "1",
             "Студенты",
             "6220000001",
+            "220027",
         ],
         [
             "9901ff43-8b72-4e81-92aa-dbd07489be3c",
@@ -350,6 +368,7 @@ def create_mapping_template_excel(file_path: Path) -> Path:
             "1",
             "Студенты",
             "6220000001",
+            "",
         ],
         [
             "c22b75fb-c0e5-45ff-a45a-c5b10da25e5d",
@@ -359,6 +378,7 @@ def create_mapping_template_excel(file_path: Path) -> Path:
             "4",
             "Лица из числа детей-сирот и детей, оставшихся без попечения родителей",
             "6220000001",
+            "320013",
         ],
     ]
 
@@ -369,12 +389,12 @@ def create_mapping_template_excel(file_path: Path) -> Path:
             cell = ws.cell(row=row_idx, column=col_idx)
             cell.font = data_font
             cell.border = thin_border
-            if col_idx in (1, 2, 4, 5, 7):
+            if col_idx in (1, 2, 4, 5, 7, 8):
                 cell.alignment = data_align_center
             else:
                 cell.alignment = data_align_left
 
-    col_widths = {1: 40, 2: 18, 3: 45, 4: 40, 5: 22, 6: 45, 7: 18}
+    col_widths = {1: 40, 2: 18, 3: 45, 4: 40, 5: 22, 6: 45, 7: 18, 8: 20}
     for col_idx, w in col_widths.items():
         ws.column_dimensions[get_column_letter(col_idx)].width = w
 
@@ -396,6 +416,7 @@ def create_mapping_template_csv(file_path: Path) -> Path:
             category_code="1",
             category_name="Студенты",
             onmsz_code="6220000001",
+            tmsz_code="220027",
         ),
         LmszMappingRule(
             lmsz_uuid="9901ff43-8b72-4e81-92aa-dbd07489be3c",
@@ -405,6 +426,7 @@ def create_mapping_template_csv(file_path: Path) -> Path:
             category_code="1",
             category_name="Студенты",
             onmsz_code="6220000001",
+            tmsz_code="",
         ),
         LmszMappingRule(
             lmsz_uuid="c22b75fb-c0e5-45ff-a45a-c5b10da25e5d",
@@ -414,6 +436,7 @@ def create_mapping_template_csv(file_path: Path) -> Path:
             category_code="4",
             category_name="Лица из числа детей-сирот и детей, оставшихся без попечения родителей",
             onmsz_code="6220000001",
+            tmsz_code="320013",
         ),
     ]
     save_mapping_csv(rules, file_path)

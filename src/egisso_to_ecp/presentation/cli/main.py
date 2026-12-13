@@ -83,6 +83,13 @@ def convert(
             help="Выгружать пакеты в формате XML (МСЗСР) (по умолчанию: ВЫКЛ)",
         ),
     ] = False,
+    format_five_measures: Annotated[
+        bool,
+        typer.Option(
+            "--five-measures-xlsx/--no-five-measures-xlsx",
+            help="Выгружать 5 региональных мер (220102, 220001, 220131, 120088, 220154, 320013) в официальный шаблон СФР (.xlsx)",
+        ),
+    ] = True,
     provider_code: Annotated[
         str,
         typer.Option(
@@ -190,8 +197,8 @@ def convert(
         )
     )
 
-    if not format_csv and not format_xlsx and not format_xml:
-        console.print("[bold red]Ошибка:[/bold red] Необходимо выбрать хотя бы один формат выгрузки (--csv, --xlsx или --xml)")
+    if not format_csv and not format_xlsx and not format_xml and not format_five_measures:
+        console.print("[bold red]Ошибка:[/bold red] Необходимо выбрать хотя бы один формат выгрузки (--csv, --xlsx, --xml или --five-measures-xlsx)")
         raise typer.Exit(code=1)
 
     config = ConversionConfig(
@@ -202,6 +209,7 @@ def convert(
         export_csv=format_csv,
         export_xlsx=format_xlsx,
         export_xml=format_xml,
+        export_five_measures_xlsx=format_five_measures,
         provider_code=provider_code,
         onmsz_inn=inn,
         onmsz_kpp=kpp,
@@ -253,6 +261,7 @@ def convert(
     table.add_row("Сформировано пакетов", str(summary.packages_generated_count))
     table.add_row("Файлов CSV", str(len(summary.csv_files_written)))
     table.add_row("Файлов XLSX", str(len(summary.xlsx_files_written)))
+    table.add_row("Шаблон 5 рег. мер (XLSX)", str(len(summary.five_measures_files_written)))
 
     if summary.error_report_path:
         table.add_row("Отчёт об ошибках ФЛК", f"[yellow]{summary.error_report_path}[/yellow]")

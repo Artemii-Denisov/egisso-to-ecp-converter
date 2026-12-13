@@ -537,6 +537,8 @@ def validate_and_convert_record(
             local_category_code = cat_code_norm
         if matched_rule.onmsz_code and not id_onmsz:
             id_onmsz = normalize_onmsz_id(matched_rule.onmsz_code)
+        if matched_rule.tmsz_code:
+            code_msz = normalize_code_num(matched_rule.tmsz_code)
     elif config.mapping_rules:
         issues.append(
             ValidationIssue(

@@ -17,6 +17,8 @@ mapping_rules.json
 *.xml
 !templates/
 !templates/**
+!src/egisso_to_ecp/infrastructure/writers/templates/
+!src/egisso_to_ecp/infrastructure/writers/templates/**
 
 # Python & Virtual Environments
 .venv/

@@ -24,6 +24,15 @@ DIST_DIR = ROOT_DIR / "dist"
 BUILD_DIR = ROOT_DIR / "build"
 LICENSE_FILE = ROOT_DIR / "LICENSE"
 ICON_FILE = ROOT_DIR / "assets" / "app_icon.ico"
+FIVE_MEASURES_TEMPLATE = (
+    ROOT_DIR
+    / "src"
+    / "egisso_to_ecp"
+    / "infrastructure"
+    / "writers"
+    / "templates"
+    / "SHablonzagruzki_5mer_tek-4-12.xlsx"
+)
 
 
 def build() -> Path:
@@ -40,6 +49,7 @@ def build() -> Path:
         "--noconfirm",
         f"--icon={ICON_FILE}",
         f"--add-data={ICON_FILE};assets",
+        f"--add-data={FIVE_MEASURES_TEMPLATE};templates",
         f"--paths={ROOT_DIR / 'src'}",
         f"--distpath={DIST_DIR}",
         f"--workpath={BUILD_DIR}",

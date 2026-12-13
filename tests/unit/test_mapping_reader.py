@@ -176,6 +176,8 @@ def test_create_mapping_template_excel(tmp_path: Path) -> None:
     assert len(loaded) == 3
     assert loaded[0].lmsz_uuid == "88e2558c-7d6a-42e5-94c8-af9e8444d6c1"
     assert loaded[0].lmsz_code == "1"
+    assert loaded[0].tmsz_code == "220027"
+    assert loaded[2].tmsz_code == "320013"
     assert "стипендия" in loaded[0].lmsz_name
 
 

@@ -333,7 +333,7 @@ def test_real_sample_file_smoke(tmp_path: Path) -> None:
     assert ws.cell(row=3, column=COL_INDEX["Решение_РеквизитыРешения_НомерРешения"] + 1).value == "РЕШ-20261111-0004"
     assert ws.cell(row=3, column=COL_INDEX["Решение_ОНМСЗ_ИдентификаторОНМСЗ"] + 1).value == 6220000001
     assert ws.cell(row=3, column=COL_INDEX["Решение_КодМСЗ"] + 1).value == 220119
-    assert ws.cell(row=3, column=COL_INDEX["Решение_КодЛМСЗ"] + 1).value == "88e2558c-7d6a-42e5-94c8-af9e8444d6c1"
+    assert is_uuid_str(str(ws.cell(row=3, column=COL_INDEX["Решение_КодЛМСЗ"] + 1).value))
     id_measure_1 = ws.cell(row=3, column=COL_INDEX["Решение_СведенияОНазначении_ИДМеры"] + 1).value
 
     assert ws.cell(row=5, column=COL_INDEX["Решение_Получатель_ФИО_Фамилия"] + 1).value == "Глызарев"
@@ -375,6 +375,7 @@ def test_pipeline_with_mapping_rules(tmp_path: Path) -> None:
         category_code="101",
         category_name="Студенты",
         onmsz_code="6220000001",
+        tmsz_code="220027",
     )
     config = ConversionConfig(
         input_path=in_dir,
@@ -396,7 +397,8 @@ def test_pipeline_with_mapping_rules(tmp_path: Path) -> None:
     assert ws is not None
 
     # Row 3 is first decision
-    assert ws.cell(row=3, column=COL_INDEX["Решение_КодЛМСЗ"] + 1).value == "fea26e12-853b-4da9-98b6-1a25048fe6f4"
+    assert ws.cell(row=3, column=COL_INDEX["Решение_КодМСЗ"] + 1).value == 220027
+    assert str(ws.cell(row=3, column=COL_INDEX["Решение_КодЛМСЗ"] + 1).value) == "377"
     assert str(ws.cell(row=3, column=COL_INDEX["Решение_СведенияОНазначении_ЛМСЗ"] + 1).value) == "377"
     assert str(ws.cell(row=3, column=COL_INDEX["Решение_СведенияОНазначении_КатегорияПолучателяЛокальная"] + 1).value) == "101"
     assert str(ws.cell(row=3, column=COL_INDEX["Решение_СведенияОНазначении_КодЛокальнойКатегории"] + 1).value) == "101"

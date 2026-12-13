@@ -164,8 +164,9 @@ def build_package_rows(package: EcpPackage) -> list[list[str]]:
         if dec.ogrn:
             dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ОГРН"]] = dec.ogrn
         dec_row[COL_INDEX["Решение_КодМСЗ"]] = dec.code_msz or dec.id_onmsz
-        if dec.code_lmsz:
-            dec_row[COL_INDEX["Решение_КодЛМСЗ"]] = dec.code_lmsz
+        lmsz_code_val = dec.lmsz_code_num or dec.code_lmsz
+        if lmsz_code_val:
+            dec_row[COL_INDEX["Решение_КодЛМСЗ"]] = lmsz_code_val
         dec_row[COL_INDEX["Решение_ТипДействия"]] = dec.action_type
         dec_row[COL_INDEX["Решение_СведенияОНазначении_ОснованиеРешения"]] = dec.decision_basis
         if dec.id_statement:

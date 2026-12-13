@@ -216,6 +216,7 @@ class LmszMappingRule(BaseModel):
     category_code: str = Field(default="", description="Числовой код локальной категории (например: 1 или 1.0)")
     category_name: str = Field(default="", description="Наименование категории")
     onmsz_code: str = Field(default="", description="Код ОНМСЗ (например: 6220000001)")
+    tmsz_code: str = Field(default="", description="Код типовой меры по КМСЗ ГИС ЕЦП (ТМСЗ, например: 220027)")
 
 
 class ConversionConfig(BaseModel):
@@ -227,6 +228,7 @@ class ConversionConfig(BaseModel):
     export_csv: bool = True
     export_xlsx: bool = False
     export_xml: bool = False
+    export_five_measures_xlsx: bool = False
     provider_code: str = "1788"
     onmsz_id: str = ""
     onmsz_inn: str = ""
@@ -257,6 +259,7 @@ class ConversionSummary(BaseModel):
     csv_files_written: list[Path] = Field(default_factory=list)
     xlsx_files_written: list[Path] = Field(default_factory=list)
     xml_files_written: list[Path] = Field(default_factory=list)
+    five_measures_files_written: list[Path] = Field(default_factory=list)
     error_report_path: Path | None = None
     issues: list[ValidationIssue] = Field(default_factory=list)
 

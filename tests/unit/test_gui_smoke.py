@@ -50,7 +50,7 @@ def test_app_icon_and_main_window_icon() -> None:
         assert window.tab_widget.count() == 2
         assert window.tab_widget.tabText(0) == "Конвертация"
         assert window.tab_widget.tabText(1) == "Сопоставление мер и категорий"
-        assert window.table_mapping.columnCount() == 7
+        assert window.table_mapping.columnCount() == 8
 
         # Ensure no emojis in theme button or tab titles
         assert "⚡" not in window.tab_widget.tabText(0)
