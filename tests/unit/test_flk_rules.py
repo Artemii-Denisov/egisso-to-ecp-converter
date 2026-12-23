@@ -301,3 +301,77 @@ class TestFlkRules:
         assert dec_exp is not None
         assert dec_exp.region_code == "29"
 
+    def test_onmsz_xs_choice_inn_kpp_ogrn_overrides_excel_onmsz_code(self) -> None:
+        """When user sets INN/KPP/OGRN (without explicit onmsz_id), old Excel ONMSZCode must not be emitted."""
+        from egisso_to_ecp.domain.models import EcpPackage
+        from egisso_to_ecp.infrastructure.writers.ecp_schema import COL_INDEX, build_package_rows
+
+        cfg = ConversionConfig(
+            input_path=Path("."),
+            output_dir=Path("."),
+            onmsz_inn="3608003177",
+            onmsz_kpp="360801001",
+            onmsz_ogrn="1023600796317",
+        )
+        rec = make_valid_record()
+        rec.onmsz_code = "61000000"
+
+        decision, issues = validate_and_convert_record(rec, cfg)
+        assert decision is not None
+        assert not [i for i in issues if i.severity == ValidationSeverity.ERROR]
+        assert decision.id_onmsz == ""
+        assert decision.inn == "3608003177"
+        assert decision.kpp == "360801001"
+        assert decision.ogrn == "1023600796317"
+
+        pkg = EcpPackage(
+            package_id="18f52194-fc85-403f-8e83-0408fb1c33eb",
+            provider_code="5450",
+            creation_date="2026-12-23",
+            year_month="2024-05",
+            decisions=[decision],
+        )
+        rows = build_package_rows(pkg)
+        dec_row = rows[2]
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_ИдентификаторОНМСЗ"]] == ""
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ИНН"]] == "3608003177"
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_КПП"]] == "360801001"
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ОГРН"]] == "1023600796317"
+
+    def test_onmsz_xs_choice_explicit_id_suppresses_requisites(self) -> None:
+        """When user explicitly sets onmsz_id, INN/KPP/OGRN must not be emitted alongside it."""
+        from egisso_to_ecp.domain.models import EcpPackage
+        from egisso_to_ecp.infrastructure.writers.ecp_schema import COL_INDEX, build_package_rows
+
+        cfg = ConversionConfig(
+            input_path=Path("."),
+            output_dir=Path("."),
+            onmsz_id="524",
+            onmsz_inn="3608003177",
+            onmsz_kpp="360801001",
+            onmsz_ogrn="1023600796317",
+        )
+        rec = make_valid_record()
+        rec.onmsz_code = "61000000"
+
+        decision, _ = validate_and_convert_record(rec, cfg)
+        assert decision is not None
+        assert decision.id_onmsz == "524"
+        assert decision.inn is None
+        assert decision.kpp is None
+        assert decision.ogrn is None
+
+        pkg = EcpPackage(
+            package_id="18f52194-fc85-403f-8e83-0408fb1c33eb",
+            provider_code="39344",
+            creation_date="2026-12-23",
+            year_month="2024-05",
+            decisions=[decision],
+        )
+        rows = build_package_rows(pkg)
+        dec_row = rows[2]
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_ИдентификаторОНМСЗ"]] == "524"
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ИНН"]] == ""
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_КПП"]] == ""
+        assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ОГРН"]] == ""
+

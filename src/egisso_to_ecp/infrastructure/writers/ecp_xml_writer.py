@@ -69,11 +69,11 @@ class EcpXmlWriter:
             ET.SubElement(reqs_elem, "ДатаРешения").text = dec.decision_date
             ET.SubElement(reqs_elem, "ТехническиеДатаВремя").text = f"{dec.decision_date}T10:00:00"
 
-            # 3. ОНМСЗ
+            # 3. ОНМСЗ (xs:choice: ИдентификаторОНМСЗ OR РеквизитыОНМСЗ)
             onmsz_elem = ET.SubElement(dec_elem, "ОНМСЗ")
             if dec.id_onmsz:
                 ET.SubElement(onmsz_elem, "ИдентификаторОНМСЗ").text = dec.id_onmsz
-            if dec.inn and dec.kpp and dec.ogrn:
+            elif dec.inn and dec.kpp and dec.ogrn:
                 req_onmsz = ET.SubElement(onmsz_elem, "РеквизитыОНМСЗ")
                 ET.SubElement(req_onmsz, "ИНН").text = dec.inn
                 ET.SubElement(req_onmsz, "КПП").text = dec.kpp

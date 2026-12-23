@@ -28,7 +28,7 @@ def make_test_package() -> EcpPackage:
     )
     dec = EcpDecision(
         id_decision="febd4cc8-61b3-4f6e-befd-76744a36f786",
-        id_onmsz="6220000001",
+        id_onmsz="",
         inn="3307010131",
         kpp="333401001",
         ogrn="1023302154226",
@@ -97,9 +97,10 @@ def test_xml_writer_creates_valid_structure(tmp_path: Path) -> None:
     assert recip.findtext("ns:ФИО/ns:Имя", namespaces=ns) == "Иван"
     assert recip.findtext("ns:ФИО/ns:Отчество", namespaces=ns) == "Иванович"
 
-    # Check ONMSZ requisites
+    # Check ONMSZ requisites (xs:choice: only РеквизитыОНМСЗ when id_onmsz is empty)
     onmsz = decision.find("ns:ОНМСЗ", ns)
     assert onmsz is not None
+    assert onmsz.find("ns:ИдентификаторОНМСЗ", ns) is None
     assert onmsz.findtext("ns:РеквизитыОНМСЗ/ns:ИНН", namespaces=ns) == "3307010131"
     assert onmsz.findtext("ns:РеквизитыОНМСЗ/ns:КПП", namespaces=ns) == "333401001"
     assert onmsz.findtext("ns:РеквизитыОНМСЗ/ns:ОГРН", namespaces=ns) == "1023302154226"

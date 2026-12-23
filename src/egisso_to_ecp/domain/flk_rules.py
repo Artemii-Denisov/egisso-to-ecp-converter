@@ -485,15 +485,26 @@ def validate_and_convert_record(
     else:
         decision_num = f"РЕШ-{dec_date.replace('-', '')}-{record.row_index:04d}"
 
-    # Organization requisites (ID ОНМСЗ or INN/KPP/OGRN)
-    id_onmsz = (
-        config.onmsz_id.strip()
-        if config.onmsz_id.strip()
-        else (normalize_onmsz_id(onmsz_code) if onmsz_code else "")
+    # Organization requisites (strict xs:choice: EITHER ID ОНМСЗ OR INN/KPP/OGRN, never both)
+    explicit_onmsz_id = config.onmsz_id.strip()
+    has_config_requisites = bool(
+        config.onmsz_inn.strip() and config.onmsz_kpp.strip() and config.onmsz_ogrn.strip()
     )
-    inn = config.onmsz_inn.strip() if config.onmsz_inn.strip() else None
-    kpp = config.onmsz_kpp.strip() if config.onmsz_kpp.strip() else None
-    ogrn = config.onmsz_ogrn.strip() if config.onmsz_ogrn.strip() else None
+    if explicit_onmsz_id:
+        id_onmsz = explicit_onmsz_id
+        inn = None
+        kpp = None
+        ogrn = None
+    elif has_config_requisites:
+        id_onmsz = ""
+        inn = config.onmsz_inn.strip()
+        kpp = config.onmsz_kpp.strip()
+        ogrn = config.onmsz_ogrn.strip()
+    else:
+        id_onmsz = normalize_onmsz_id(onmsz_code) if onmsz_code else ""
+        inn = config.onmsz_inn.strip() if config.onmsz_inn.strip() else None
+        kpp = config.onmsz_kpp.strip() if config.onmsz_kpp.strip() else None
+        ogrn = config.onmsz_ogrn.strip() if config.onmsz_ogrn.strip() else None
 
     # Measure codes: TMSZ and LMSZ
     if config.code_tmsz.strip():
@@ -535,7 +546,7 @@ def validate_and_convert_record(
             cat_code_norm = normalize_code_num(matched_rule.category_code)
             category_code_num = cat_code_norm
             local_category_code = cat_code_norm
-        if matched_rule.onmsz_code and not id_onmsz:
+        if matched_rule.onmsz_code and not explicit_onmsz_id and not has_config_requisites:
             id_onmsz = normalize_onmsz_id(matched_rule.onmsz_code)
         if matched_rule.tmsz_code:
             code_msz = normalize_code_num(matched_rule.tmsz_code)

@@ -157,12 +157,13 @@ def build_package_rows(package: EcpPackage) -> list[list[str]]:
         dec_row[COL_INDEX["Решение_РеквизитыРешения_ТехническиеДатаВремя"]] = f"{dec.decision_date}T10:00:00"
         if dec.id_onmsz:
             dec_row[COL_INDEX["Решение_ОНМСЗ_ИдентификаторОНМСЗ"]] = dec.id_onmsz
-        if dec.inn:
-            dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ИНН"]] = dec.inn
-        if dec.kpp:
-            dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_КПП"]] = dec.kpp
-        if dec.ogrn:
-            dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ОГРН"]] = dec.ogrn
+        elif dec.inn or dec.kpp or dec.ogrn:
+            if dec.inn:
+                dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ИНН"]] = dec.inn
+            if dec.kpp:
+                dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_КПП"]] = dec.kpp
+            if dec.ogrn:
+                dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ОГРН"]] = dec.ogrn
         dec_row[COL_INDEX["Решение_КодМСЗ"]] = dec.code_msz or dec.id_onmsz
         lmsz_code_val = dec.lmsz_code_num or dec.code_lmsz
         if lmsz_code_val:
