@@ -248,6 +248,7 @@ class ConversionConfig(BaseModel):
     override_oktmo: bool = False
     default_region_code: str = ""
     default_measury_code: str = "383"
+    is_historical: bool = True
 
 
 class ConversionSummary(BaseModel):

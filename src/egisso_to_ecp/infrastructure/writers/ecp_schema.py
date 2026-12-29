@@ -187,9 +187,8 @@ def build_package_rows(package: EcpPackage) -> list[list[str]]:
         dec_row[COL_INDEX["Решение_СведенияОНазначении_КодЛокальнойКатегории"]] = (
             dec.local_category_code or cat_code
         )
-        dec_row[COL_INDEX["Решение_СведенияОНазначении_ПризнакИсторическихДанных"]] = (
-            "true" if dec.is_historical else "false"
-        )
+        if dec.is_historical:
+            dec_row[COL_INDEX["Решение_СведенияОНазначении_ПризнакИсторическихДанных"]] = "true"
         rows.append(dec_row)
 
         for period in dec.periods:

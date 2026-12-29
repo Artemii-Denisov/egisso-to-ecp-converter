@@ -183,6 +183,13 @@ def convert(
             help="Путь к файлу справочника мер и категорий (CSV/XLSX/JSON) для автоподстановки UUID и кодов",
         ),
     ] = None,
+    historical: Annotated[
+        bool,
+        typer.Option(
+            "--historical/--no-historical",
+            help="Помечать записи как исторические (ПризнакИсторическихДанных=true). Для текущих сведений передайте --no-historical",
+        ),
+    ] = True,
 ) -> None:
     """Запуск конвертации реестров ЕГИССО в пакеты ГИС ЕЦП."""
     console.print(
@@ -191,7 +198,7 @@ def convert(
             f"[dim]Каталог источника: {input_path}[/dim]\n"
             f"[dim]Каталог назначения: {output_dir}[/dim]\n"
             f"[dim]Рекурсивный поиск: {'ВКЛ' if recursive else 'ВЫКЛ'} | Помесячно: {'ВКЛ' if split_months else 'ВЫКЛ'}[/dim]\n"
-            f"[dim]Форматы: CSV={'ВКЛ' if format_csv else 'ВЫКЛ'}, XLSX={'ВКЛ' if format_xlsx else 'ВЫКЛ'}, XML={'ВКЛ' if format_xml else 'ВЫКЛ'}[/dim]",
+            f"[dim]Форматы: CSV={'ВКЛ' if format_csv else 'ВЫКЛ'}, XLSX={'ВКЛ' if format_xlsx else 'ВЫКЛ'}, XML={'ВКЛ' if format_xml else 'ВЫКЛ'} | Режим: {'Исторические' if historical else 'Текущие (не исторические)'}[/dim]",
             title="ГИС ЕЦП Миграция",
             border_style="cyan",
         )
@@ -223,6 +230,7 @@ def convert(
         override_oktmo=override_oktmo,
         default_region_code=region_code,
         mapping_file=mapping_file,
+        is_historical=historical,
     )
 
     with Progress(

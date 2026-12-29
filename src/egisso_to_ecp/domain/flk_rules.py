@@ -624,7 +624,7 @@ def validate_and_convert_record(
         reason_title=record.reason_title,
         reason_date=reason_date_str,
         reason_num=decision_num,
-        is_historical=True,
+        is_historical=config.is_historical,
         periods=[period],
         related_persons=related_persons,
         source_file=record.file_source,

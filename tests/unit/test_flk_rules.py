@@ -375,3 +375,38 @@ class TestFlkRules:
         assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_КПП"]] == ""
         assert dec_row[COL_INDEX["Решение_ОНМСЗ_РеквизитыОНМСЗ_ОГРН"]] == ""
 
+    def test_is_historical_toggle_for_current_and_historical_records(self) -> None:
+        """is_historical=False leaves ПризнакИсторическихДанных empty in CSV; True sets 'true'."""
+        from egisso_to_ecp.domain.models import EcpPackage
+        from egisso_to_ecp.infrastructure.writers.ecp_schema import COL_INDEX, build_package_rows
+
+        rec = make_valid_record()
+
+        cfg_cur = ConversionConfig(input_path=Path("."), output_dir=Path("."), is_historical=False)
+        dec_cur, _ = validate_and_convert_record(rec, cfg_cur)
+        assert dec_cur is not None
+        assert dec_cur.is_historical is False
+        pkg_cur = EcpPackage(
+            package_id="18f52194-fc85-403f-8e83-0408fb1c33eb",
+            provider_code="39344",
+            creation_date="2026-12-29",
+            year_month="2027-01",
+            decisions=[dec_cur],
+        )
+        rows_cur = build_package_rows(pkg_cur)
+        assert rows_cur[2][COL_INDEX["Решение_СведенияОНазначении_ПризнакИсторическихДанных"]] == ""
+
+        cfg_hist = ConversionConfig(input_path=Path("."), output_dir=Path("."), is_historical=True)
+        dec_hist, _ = validate_and_convert_record(rec, cfg_hist)
+        assert dec_hist is not None
+        assert dec_hist.is_historical is True
+        pkg_hist = EcpPackage(
+            package_id="18f52194-fc85-403f-8e83-0408fb1c33eb",
+            provider_code="39344",
+            creation_date="2026-12-29",
+            year_month="2024-05",
+            decisions=[dec_hist],
+        )
+        rows_hist = build_package_rows(pkg_hist)
+        assert rows_hist[2][COL_INDEX["Решение_СведенияОНазначении_ПризнакИсторическихДанных"]] == "true"
+

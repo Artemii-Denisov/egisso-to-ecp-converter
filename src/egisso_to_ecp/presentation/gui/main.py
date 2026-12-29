@@ -686,7 +686,16 @@ class MainWindow(QMainWindow):
             "Автоматически выгружать 5 региональных мер (ТМСЗ: 220102, 220001, 220131, 120088, 220154, 320013)\n"
             "в официальный шаблон СФР (папка /5_measures_xlsx/) отдельно от пакетов РСМСЗ."
         )
-        checks_grid.addWidget(self.cb_format_five_measures, 2, 0, 1, 3)
+        checks_grid.addWidget(self.cb_format_five_measures, 2, 0)
+
+        saved_is_historical = str(self.settings.value("ui/is_historical", "true")).lower() == "true"
+        self.cb_is_historical = QCheckBox("Исторические сведения")
+        self.cb_is_historical.setChecked(saved_is_historical)
+        self.cb_is_historical.setToolTip(
+            "Отметьте для исторических назначений (01.01.2023–15.12.2026) — проставит ПризнакИсторическихДанных=true.\n"
+            "Снимите галочку для текущих сведений (после 15.12.2026) — поле останется пустым."
+        )
+        checks_grid.addWidget(self.cb_is_historical, 2, 1, 1, 2)
 
         checks_grid.setColumnStretch(0, 1)
         checks_grid.setColumnStretch(1, 1)
@@ -1321,6 +1330,10 @@ class MainWindow(QMainWindow):
             "ui/export_five_measures_xlsx",
             "true" if self.cb_format_five_measures.isChecked() else "false",
         )
+        self.settings.setValue(
+            "ui/is_historical",
+            "true" if self.cb_is_historical.isChecked() else "false",
+        )
 
         rules = self._get_rules_from_table()
         config = ConversionConfig(
@@ -1344,6 +1357,7 @@ class MainWindow(QMainWindow):
             override_oktmo=override_oktmo_val,
             default_region_code=region_val,
             mapping_rules=rules,
+            is_historical=self.cb_is_historical.isChecked(),
         )
 
         self.btn_start.setEnabled(False)

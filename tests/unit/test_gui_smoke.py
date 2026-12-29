@@ -59,6 +59,7 @@ def test_app_icon_and_main_window_icon() -> None:
         assert hasattr(window, "txt_oktmo")
         assert hasattr(window, "cb_override_oktmo")
         assert hasattr(window, "txt_region")
+        assert hasattr(window, "cb_is_historical")
 
         # Verify zero vertical overlap across small, 125%-scaled, and full-HD window sizes
         left_fields = [

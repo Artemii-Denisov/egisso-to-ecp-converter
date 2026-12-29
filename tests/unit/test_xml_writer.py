@@ -126,3 +126,17 @@ def test_xml_writer_creates_valid_structure(tmp_path: Path) -> None:
     assert rel is not None
     assert rel.findtext("ns:СНИЛС", namespaces=ns) == "112-233-445 95"
     assert rel.findtext("ns:ФИО/ns:Фамилия", namespaces=ns) == "Иванова"
+
+
+def test_xml_writer_omits_historical_flag_for_current_records(tmp_path: Path) -> None:
+    writer = EcpXmlWriter(tmp_path)
+    pkg = make_test_package()
+    pkg.decisions[0].is_historical = False
+    xml_file = writer.write_package(pkg)
+
+    tree = ET.parse(xml_file)
+    root = tree.getroot()
+    ns = {"ns": XML_NAMESPACE}
+    assign = root.find("ns:МСЗСР/ns:Решение/ns:СведенияОНазначении", ns)
+    assert assign is not None
+    assert assign.find("ns:ПризнакИсторическихДанных", ns) is None

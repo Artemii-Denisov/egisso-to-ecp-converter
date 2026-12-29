@@ -130,9 +130,8 @@ class EcpXmlWriter:
             ET.SubElement(assign_elem, "КодЛокальнойКатегории").text = (
                 dec.local_category_code or cat_val
             )
-            ET.SubElement(assign_elem, "ПризнакИсторическихДанных").text = (
-                "true" if dec.is_historical else "false"
-            )
+            if dec.is_historical:
+                ET.SubElement(assign_elem, "ПризнакИсторическихДанных").text = "true"
 
         # Pretty-print XML with XML declaration
         raw_xml = ET.tostring(root, encoding="utf-8")
